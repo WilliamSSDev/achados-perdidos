@@ -3,6 +3,6 @@ package com.academic.lostandfound.domain.user;
 /**
  * LoginResponseDTO
  */
-public record LoginResponseDTO(String token) {
+public record LoginResponseDTO(String token, Long userId) {
 
 }

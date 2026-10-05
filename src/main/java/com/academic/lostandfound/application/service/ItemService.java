@@ -2,6 +2,7 @@ package com.academic.lostandfound.application.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,4 +36,9 @@ public class ItemService {
         return true;
     }
     
+    public Optional<Item> findItemByID(Long id){
+
+        return itemRepository.findById(id);
+
+    }
 }

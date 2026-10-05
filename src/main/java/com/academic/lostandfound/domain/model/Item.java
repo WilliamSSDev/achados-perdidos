@@ -53,4 +53,8 @@ public class Item {
         this.userId = userId;
         this.localId = localId;
     }
+
+    public User getUserID() {
+        return userId;
+    }
 }

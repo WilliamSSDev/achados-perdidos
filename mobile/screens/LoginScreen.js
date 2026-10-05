@@ -99,7 +99,10 @@ export default function LoginScreen({
       console.log('Login realizado com sucesso!');
       console.log('JWT:', token);
 
-      onLoginSuccess(token);
+      onLoginSuccess({
+        token,
+        userId: data.userId,
+      });
 
     } catch (error) {
       console.error('Login error:', error);

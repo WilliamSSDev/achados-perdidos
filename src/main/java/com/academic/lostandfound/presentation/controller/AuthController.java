@@ -42,7 +42,8 @@ public class AuthController {
 
         var token = tokenService.generateToken((User) auth.getPrincipal());
 
-        return ResponseEntity.ok(new LoginResponseDTO(token));
+        User authenticatedUser = (User) auth.getPrincipal();
+        return ResponseEntity.ok(new LoginResponseDTO(token, authenticatedUser.getId()));
     }
     @PostMapping ("/register")
     public ResponseEntity<Object> register(@RequestBody @Valid RegisterDTO data) {
@@ -72,6 +73,5 @@ public class AuthController {
         userRepository.save(user);
         return ResponseEntity.ok().build();
     }
-    
 
 }

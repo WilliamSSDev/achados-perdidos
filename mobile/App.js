@@ -10,6 +10,8 @@ import PublishItemScreen from './screens/PublishItemScreen';
 export default function App() {
   const [screen, setScreen] = useState('register');
   const [token, setToken] = useState(null);
+  const [userId, setUserId] = useState(null);
+  const [localId, setLocalId] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
   if (screen === 'register') {
@@ -56,6 +58,9 @@ export default function App() {
     return (
       <PublishItemScreen
         token={token}
+        userId={userId}
+        localId={localId}
+        onLocalIdChange={setLocalId}
         onBack={() => setScreen('lookup')}
         onCreated={() => setScreen('lookup')}
       />
@@ -65,8 +70,9 @@ export default function App() {
   return (
     <LoginScreen
       onCreateAccount={() => setScreen('register')}
-      onLoginSuccess={(receivedToken) => {
-        setToken(receivedToken);
+      onLoginSuccess={(loginData) => {
+        setToken(loginData.token);
+        setUserId(loginData.userId);
         setScreen('lookup');
       }}
     />

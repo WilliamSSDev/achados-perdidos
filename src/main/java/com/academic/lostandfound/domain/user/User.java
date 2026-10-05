@@ -99,6 +99,10 @@ public class User implements UserDetails {
         return true;
     }
 
+    public List<Item> getItems(){
+        return items;
+    }
+
     
 
 }
