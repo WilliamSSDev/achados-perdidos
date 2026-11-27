@@ -24,15 +24,14 @@ public class SecurityFilter extends OncePerRequestFilter {
     @Autowired 
     private UserRepository userRepository;
 
-    
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         var token = recoverToken(request);
         if (token != null) {
             var login = tokenService.validateTokenAndGetSubject(token);
-            UserDetails user = userRepository.findByLogin(login);
+            UserDetails user = login == null ? null : userRepository.findByLogin(login);
+            if (user == null) { response.sendError(401, "Sessão inválida ou expirada."); return; }
             var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(authentication);
             

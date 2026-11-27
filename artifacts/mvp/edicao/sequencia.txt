@@ -1,0 +1,8 @@
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-1.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-2.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-3.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-4.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-5.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-6.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-7.mp4'
+file 'C:/Users/uilia/Documents/LostFoundSoftwareProject/lostandfound/lostandfound/artifacts/mvp/edicao/cena-8.mp4'

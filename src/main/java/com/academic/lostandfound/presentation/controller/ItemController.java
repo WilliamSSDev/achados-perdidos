@@ -1,200 +1,88 @@
 package com.academic.lostandfound.presentation.controller;
-
-
+import java.util.*;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.academic.lostandfound.application.service.ItemCategory;
-import com.academic.lostandfound.application.service.ItemService;
-import com.academic.lostandfound.domain.model.Item;
-import com.academic.lostandfound.domain.model.ItemStatus;
-import com.academic.lostandfound.domain.model.LocalEntity;
-import com.academic.lostandfound.domain.repository.LocalRepository;
-import com.academic.lostandfound.domain.repository.UserRepository;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
+import com.academic.lostandfound.domain.model.*;
+import com.academic.lostandfound.domain.repository.*;
 import com.academic.lostandfound.domain.user.User;
-
-@RestController
-@RequestMapping("/items")
+import com.academic.lostandfound.application.service.ItemCategory;
+import lombok.RequiredArgsConstructor;
+@RestController @RequestMapping("/items") @RequiredArgsConstructor @Transactional
 public class ItemController {
-
-    @Autowired 
-    private ItemService itemService;
-
-    @Autowired 
-    private UserRepository userRepository;
-
-    @Autowired 
-    private LocalRepository localRepository;
-
-    @GetMapping 
-    public ResponseEntity<List<ResponseItemDTO>> getAllItems() {
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        User loggedUser = (User) authentication.getPrincipal();
-
-        Long loggedUserId = loggedUser.getId();
-
-        User userEntity = userRepository.findById(loggedUserId)
-            .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-
-        List<Item> items = userEntity.getItems();
-
-        List<ResponseItemDTO> response = items.stream()
-        .map(item -> new ResponseItemDTO(
-            item.getId(),
-            item.getTitle(),
-            item.getDescription(),
-            item.getCategory().name(),
-            item.getStatus().name(),
-            item.getRegisteredAt() != null
-                ? item.getRegisteredAt().toString()
-                : null,
-            item.getLocation(),
-            item.getImageUrl()
-        ))
-        .toList();
-
-        return ResponseEntity.ok(response);
-
+    private final ItemRepository items;
+    private final LocalRepository locals;
+    private final UserRepository users;
+    @GetMapping
+    public List<ResponseItemDTO> list() { return items.findAll().stream().sorted(Comparator.comparing(Item::getId).reversed()).map(ResponseItemDTO::from).toList(); }
+    @GetMapping("/{id}")
+    public ResponseItemDTO detail(@PathVariable Long id) { return ResponseItemDTO.from(find(id)); }
+    @PostMapping("/create") @ResponseStatus(HttpStatus.CREATED)
+    public ResponseItemDTO create(@AuthenticationPrincipal User actor, @RequestBody CreateItemDTO request) {
+        if (request.getUserId() != null && !actor.getId().equals(request.getUserId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você só pode publicar em sua própria conta.");
+        Item item = new Item();
+        item.setUserId(users.findById(actor.getId()).orElseThrow());
+        apply(item, request);
+        return ResponseItemDTO.from(items.save(item));
     }
-    @PostMapping("/create")
-    public ResponseEntity<?> createItem(@RequestBody CreateItemDTO item) {
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User loggedUser = (User) authentication.getPrincipal();
-        Long loggedUserId = loggedUser.getId();
-        boolean isAdmin = loggedUser.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
-
-        if (!item.getUserId().equals(loggedUserId) && !isAdmin) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You can't create an item for another user.");
-        }
-
-        User user = userRepository.findById(item.getUserId()).orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-
-        LocalEntity local = localRepository.findById(item.getLocalId()).orElseThrow(() -> new RuntimeException("Local não encontrado"));
-
-        final LocalDateTime registeredAt;
-        try {
-            registeredAt = parseRegisteredAt(item.getRegisteredAt());
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(exception.getMessage());
-        }
-
-        final ItemCategory category;
-        try {
-            category = parseCategory(item.getCategory());
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(exception.getMessage());
-        }
-
-        final ItemStatus status;
-        try {
-            status = parseStatus(item.getStatus());
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(exception.getMessage());
-        }
-
-        var createdItem = itemService.createItem(
-                item.getTitle(),
-                item.getDescription(),
-                category,
-                status,
-                registeredAt,
-                local.getName(),
-                item.getImageUrl(),
-                user,
-                local
-        );
-
-        var responseItemDTO = new ResponseItemDTO(
-            createdItem.getId(),
-            createdItem.getTitle(),
-            createdItem.getDescription(),
-            createdItem.getCategory().name(),
-            createdItem.getStatus().name(),
-            createdItem.getRegisteredAt() != null ? createdItem.getRegisteredAt().toString() : null,
-            createdItem.getLocation(),
-            createdItem.getImageUrl()
-        );
-
-        return ResponseEntity.ok().body(responseItemDTO);
-
+    @PutMapping("/{id}")
+    public ResponseItemDTO update(@AuthenticationPrincipal User actor, @PathVariable Long id, @RequestBody CreateItemDTO request) {
+        Item item = owned(actor,id);
+        if (item.getStatus() == ItemStatus.RECUPERADO) throw new ResponseStatusException(HttpStatus.CONFLICT,"Um item recuperado não pode ser editado.");
+        apply(item,request);
+        return ResponseItemDTO.from(items.save(item));
     }
-
-    private ItemCategory parseCategory(String category) {
-        try {
-            return ItemCategory.valueOf(category.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new IllegalArgumentException("Categoria de item inválida: " + category, exception);
-        }
+    @PatchMapping("/{id}/recover")
+    public ResponseItemDTO recover(@AuthenticationPrincipal User actor, @PathVariable Long id) {
+        Item item=owned(actor,id); item.setStatus(ItemStatus.RECUPERADO);
+        return ResponseItemDTO.from(items.save(item));
     }
+    private String toTitleCase(String value) {
+        String[] words = value.strip()
+            .toLowerCase(java.util.Locale.ROOT)
+            .split("\\s+");
 
-    private LocalDateTime parseRegisteredAt(String registeredAt) {
-        try {
-            return DateTimeParser.parse(registeredAt);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Data do item inválida: " + exception.getMessage(), exception);
+        java.util.StringJoiner result = new java.util.StringJoiner(" ");
+
+        for (String word : words) {
+            if (!word.isEmpty()) {
+                result.add(
+                    Character.toUpperCase(word.charAt(0))
+                    + word.substring(1)
+                );
+            }
         }
+
+        return result.toString();
     }
-
-    private ItemStatus parseStatus(String status) {
-        if (status == null) {
-            throw new IllegalArgumentException("Status de item inválido: null");
+    private Item find(Long id) { return items.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Item não encontrado.")); }
+    private Item owned(User actor,Long id) { Item item=find(id); if (!actor.getId().equals(item.getUserID().getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Somente o anunciante pode alterar este item."); return item; }
+    private void apply(Item item, CreateItemDTO request) {
+        String title = request.getTitle();
+        if (title != null) {
+            title = toTitleCase(title);
         }
-
-        return switch (status.trim().toUpperCase(Locale.ROOT)) {
-            case "LOST", "PERDIDO" -> ItemStatus.PERDIDO;
-            case "FOUND", "RECUPERADO", "ENCONTRADO" -> ItemStatus.RECUPERADO;
-            default -> throw new IllegalArgumentException("Status de item inválido: " + status);
+        item.setTitle(Inputs.text(title, "Título", 120));
+        // item.setTitle(Inputs.text(request.getTitle(),"Título",120));
+        item.setDescription(Inputs.text(request.getDescription(),"Descrição",2000));
+        try { item.setCategory(ItemCategory.valueOf(request.getCategory().trim().toUpperCase(Locale.ROOT))); }
+        catch (Exception e) { throw new IllegalArgumentException("Categoria inválida."); }
+        item.setStatus(parseStatus(request.getStatus()));
+        LocalDateTime registeredAt=DateTimeParser.parse(request.getRegisteredAt());
+        if(registeredAt==null) throw new IllegalArgumentException("Informe a data do item.");
+        item.setRegisteredAt(registeredAt);
+        if (request.getLocalId()==null) throw new IllegalArgumentException("Selecione um local.");
+        LocalEntity local=locals.findById(request.getLocalId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,"Local não encontrado."));
+        item.setLocalId(local); item.setLocation(local.getName()); item.setImageUrl(Inputs.image(request.getImageUrl()));
+    }
+    public static ItemStatus parseStatus(String value) {
+        return switch(String.valueOf(value).trim().toUpperCase(Locale.ROOT)) {
+            case "LOST","PERDIDO" -> ItemStatus.PERDIDO;
+            case "FOUND","ENCONTRADO" -> ItemStatus.ENCONTRADO;
+            default -> throw new IllegalArgumentException("Escolha perdido ou encontrado. A recuperação deve ser confirmada separadamente.");
         };
     }
-
-    @DeleteMapping("/delete-item")
-    public ResponseEntity<Object> delete_item(@RequestParam Long id){
-
-        // Find item by its ID
-        Optional<Item> item = itemService.findItemByID(id);
-
-        if (item.isEmpty()) {
-            return ResponseEntity.ok("Item doesnt exist!!");
-        }
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        User loggedUser = (User) authentication.getPrincipal();
-
-       Long loggedUserId = loggedUser.getId();
-
-       System.out.printf("Logged user %s", loggedUserId);
-
-        // Owner of the item
-        Long itemOwnerId = item.get().getUserID().getId();
-
-        if (loggedUserId.equals(itemOwnerId)) {
-            itemService.deleteItem(id);
-
-            return ResponseEntity.ok("Item has been deleted from database.");
-        }
-        System.out.printf("ITEM OWNER ID %s", itemOwnerId);
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body("You don't have permission to delete this item.");
-
-    }
-
 }

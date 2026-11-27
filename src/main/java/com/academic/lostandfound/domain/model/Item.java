@@ -2,7 +2,7 @@ package com.academic.lostandfound.domain.model;
 
 import java.time.LocalDateTime;
 
-import org.springframework.cglib.core.Local;
+import jakarta.persistence.Column;
 
 import com.academic.lostandfound.application.service.ItemCategory;
 import com.academic.lostandfound.domain.user.User;
@@ -27,6 +27,7 @@ public class Item {
     @GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
     private Long id;
     private String title;
+    @Column(length = 2000)
     private String description;
     @Enumerated(EnumType.STRING)
     private ItemCategory category;
@@ -34,9 +35,10 @@ public class Item {
     private ItemStatus status = ItemStatus.PERDIDO;
     private LocalDateTime registeredAt;
     private String location;
+    @Column(columnDefinition = "text")
     private String imageUrl;
     @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id")
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
     private User userId;
     @ManyToOne 
     @JoinColumn (name = "local_id", referencedColumnName = "id")

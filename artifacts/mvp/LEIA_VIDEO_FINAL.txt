@@ -1,0 +1,14 @@
+Vídeo final do MVP
+
+Arquivo: MVP_ACHADOS_E_PERDIDOS.mp4
+Duração: 2 minutos e 46 segundos.
+Resolução: 1920 x 1080.
+Vídeo H.264 e áudio AAC estéreo.
+
+As operações foram gravadas no aplicativo real usando duas contas fictícias e o backend de demonstração, separado do ambiente original. A narração utiliza os oito áudios fornecidos por William, Alan e Enzo. O volume foi normalizado e os originais foram preservados. Não foram geradas vozes por IA.
+
+O vídeo demonstra autenticação, validação, publicação, pesquisa entre contas, perfil público, mensagens, recuperação e persistência. Os textos na tela resumem as etapas; não são uma transcrição literal da fala.
+
+Verificação: arquivo decodificado integralmente com FFmpeg sem erros; resolução, duração e presença de áudio conferidas.
+
+O projeto editável e os vídeos brutos estão em artifacts/mvp no repositório.

@@ -35,3 +35,6 @@ build/
 # Ignorar configuracoes locais com dados sensiveis
 src/main/resources/application.properties
 .gitignore
+
+# Materiais locais da apresentacao
+/docs/apresentacao/

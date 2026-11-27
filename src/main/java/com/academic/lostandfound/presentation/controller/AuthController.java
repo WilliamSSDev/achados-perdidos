@@ -35,21 +35,16 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<Object> login(@RequestBody @Valid AuthenticationDTO data) {
 
-        System.out.println("Received login request for email: " + data.email());
-
-        var userNamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(data.email(), data.password());
+        var userNamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(data.email().trim().toLowerCase(java.util.Locale.ROOT), data.password());
         var auth = this.authenticationService.authenticate(userNamePasswordAuthenticationToken);
 
         var token = tokenService.generateToken((User) auth.getPrincipal());
 
         User authenticatedUser = (User) auth.getPrincipal();
-        return ResponseEntity.ok(new LoginResponseDTO(token, authenticatedUser.getId()));
+        return ResponseEntity.ok(new LoginResponseDTO(token, authenticatedUser.getId(), authenticatedUser.getName(), authenticatedUser.getEmail(), authenticatedUser.getCity(), authenticatedUser.getAvatarUrl()));
     }
     @PostMapping ("/register")
     public ResponseEntity<Object> register(@RequestBody @Valid RegisterDTO data) {
-        System.out.println("Received registration request for email: " + data.email());
-        System.out.println("Received registration request for phone: " + data.phoneString());
-        System.out.println("Received registration request for city: " + data.city());
 
         String encryptedPassword = new BCryptPasswordEncoder().encode(data.password());
 
@@ -57,17 +52,15 @@ public class AuthController {
         user.setLogin(data.email());
         user.setPassword(encryptedPassword);
         user.setEmail(data.email());
-        user.setName(data.name());
+        user.setName(data.name().trim());
         user.setPhoneString(data.phoneString());
-        user.setRole(data.role());
+        user.setRole(com.academic.lostandfound.domain.user.UserRole.USER);
         user.setCity(data.city());
 
         if (userRepository.existsByEmail(data.email())) {
-            System.out.println("Email already in use: " + data.email());
             return ResponseEntity.badRequest().body("Email already in use");
         }
         if (userRepository.existsByPhoneString(data.phoneString())) {
-            System.out.println("Phone number already in use: " + data.phoneString());
             return ResponseEntity.badRequest().body("Phone number already in use");
         }
         userRepository.save(user);

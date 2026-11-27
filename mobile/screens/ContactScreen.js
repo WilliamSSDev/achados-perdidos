@@ -1,60 +1,44 @@
-import { useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-
-const quickMessages = ['Olá! Vi seu anúncio e acho que é meu item.', 'Podemos combinar um local para entrega?', 'Tenho mais informações sobre o item.'];
-
-export default function ContactScreen({ item, onBack }) {
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import Page, { ui } from '../components/Page';
+import Avatar from '../components/Avatar';
+import { getMessages, sendMessage } from '../services/messageService';
+import { formatItemDateTime } from '../utils/itemPresentation';
+const quickMessages = ['Olá! Vi seu anúncio e tenho informações sobre o item.', 'Podemos combinar a entrega na recepção do campus?'];
+export default function ContactScreen({ item, peer, token, userId, onBack, onProfilePress }) {
+  const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState('');
-  const [sent, setSent] = useState(false);
-
-  const sendMessage = () => {
-    if (message.trim()) setSent(true);
-  };
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
-      <View style={styles.phoneFrame}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.heading}><Pressable onPress={onBack}><Text style={styles.backText}>‹</Text></Pressable><View><Text style={styles.title}>Entrar em contato</Text><Text style={styles.subtitle}>Envie uma mensagem ao anunciante</Text></View></View>
-          <View style={styles.personCard}><View style={styles.avatar}><Text style={styles.avatarText}>AS</Text></View><View><Text style={styles.personName}>Ana Beatriz Silva</Text><Text style={styles.personRole}>Anunciante do item</Text><Text style={styles.online}>● Online agora</Text></View></View>
-          <View style={styles.itemCard}><Text style={styles.caption}>Sobre o item</Text><Text style={styles.itemTitle}>{item?.title || 'Item anunciado'}</Text></View>
-          <Text style={styles.sectionTitle}>Mensagens rápidas</Text>
-          {quickMessages.map((quickMessage) => <Pressable key={quickMessage} style={styles.quickMessage} onPress={() => { setMessage(quickMessage); setSent(false); }}><Text style={styles.quickText}>{quickMessage}</Text></Pressable>)}
-          <Text style={styles.sectionTitle}>Sua mensagem</Text>
-          <TextInput value={message} onChangeText={(value) => { setMessage(value); setSent(false); }} placeholder="Digite sua mensagem..." placeholderTextColor="#8B97AA" multiline style={styles.messageInput} />
-          {sent && <Text style={styles.success}>Mensagem preparada. O envio real precisa de um endpoint de mensagens no backend.</Text>}
-          <Pressable style={[styles.primaryButton, !message.trim() && styles.disabled]} onPress={sendMessage} disabled={!message.trim()}><Text style={styles.primaryButtonText}>Enviar mensagem</Text></Pressable>
-        </ScrollView>
-      </View>
-    </SafeAreaView>
-  );
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    let active = true;
+    async function load() {
+      try { const data = await getMessages(token, item.id, peer.id); if (active) { setMessages(data); setError(''); } }
+      catch (e) { if (active) setError(e.message); }
+      finally { if (active) setLoading(false); }
+    }
+    load(); const timer = setInterval(load, 3000);
+    return () => { active = false; mounted.current = false; clearInterval(timer); };
+  }, [token, item.id, peer.id, reload]);
+  async function send() {
+    if (!message.trim() || sending) return;
+    setSending(true); setError('');
+    try { const saved = await sendMessage(token, { itemId: item.id, recipientId: peer.id, content: message.trim() }); if (mounted.current) { setMessages((current) => [...current.filter((m) => m.id !== saved.id), saved]); setMessage(''); setReload((n) => n + 1); } }
+    catch (e) { if (mounted.current) setError(e.message); }
+    finally { if (mounted.current) setSending(false); }
+  }
+  return <Page title="Conversa" subtitle={item.title} onBack={onBack}>
+    <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}><Avatar profile={peer} onPress={onProfilePress} /><Text style={[ui.text, { flex: 1 }]}>{peer.name}</Text></View>
+    <Text style={[ui.muted, { marginBottom: 16 }]}>Combine a entrega em um local público. Não envie senhas, documentos ou dados bancários.</Text>
+    {loading ? <ActivityIndicator color="#2868F0" /> : !messages.length && <Text style={ui.muted}>Inicie a conversa sobre este item.</Text>}
+    {messages.map((m) => <View key={m.id} style={[ui.card, { maxWidth: '90%', alignSelf: String(m.senderId) === String(userId) ? 'flex-end' : 'flex-start', backgroundColor: String(m.senderId) === String(userId) ? '#DDE9FF' : '#FFFFFF' }]}><Text style={ui.text}>{m.content}</Text><Text style={ui.muted}>{formatItemDateTime(m.createdAt)}</Text></View>)}
+    {!messages.length && quickMessages.map((text) => <Pressable key={text} style={ui.card} onPress={() => setMessage(text)}><Text style={ui.link}>{text}</Text></Pressable>)}
+    <Text style={ui.label}>Sua mensagem</Text><TextInput accessibilityLabel="Sua mensagem" value={message} onChangeText={setMessage} multiline maxLength={2000} placeholder="Digite sua mensagem..." style={[ui.input, { minHeight: 90, textAlignVertical: 'top' }]} />
+    {error ? <View><Text style={ui.error}>{error}</Text><Pressable onPress={() => setReload((n) => n + 1)}><Text style={ui.link}>Atualizar conversa</Text></Pressable></View> : null}
+    <Pressable style={[ui.button, (!message.trim() || sending) && ui.disabled]} onPress={send} disabled={!message.trim() || sending} accessibilityRole="button">{sending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={ui.buttonText}>Enviar mensagem</Text>}</Pressable>
+  </Page>;
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#020918', alignItems: 'center', justifyContent: 'center' },
-  phoneFrame: { width: 390, maxWidth: '95%', height: 844, maxHeight: '95%', backgroundColor: '#F0F4FF', borderRadius: 38, overflow: 'hidden' },
-  content: { padding: 20, paddingTop: 42, paddingBottom: 32 },
-  heading: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 24 },
-  backText: { color: '#0E5DE5', fontSize: 30, lineHeight: 30, marginRight: 22 },
-  title: { color: '#07152D', fontSize: 20, fontWeight: '800' },
-  subtitle: { color: '#6A7A93', fontSize: 13, marginTop: 3 },
-  personCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#F2B6B3', alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  avatarText: { color: '#8E3543', fontWeight: '800' },
-  personName: { color: '#07152D', fontSize: 16, fontWeight: '800' },
-  personRole: { color: '#6A7A93', marginTop: 4 },
-  online: { color: '#20B866', fontSize: 12, marginTop: 5 },
-  itemCard: { borderWidth: 1, borderColor: '#D4E2FF', borderRadius: 20, padding: 18, marginBottom: 22 },
-  caption: { color: '#8B97AA', fontSize: 12 },
-  itemTitle: { color: '#07152D', fontSize: 15, fontWeight: '700', marginTop: 4 },
-  sectionTitle: { color: '#07152D', fontSize: 14, marginBottom: 12, marginTop: 2 },
-  quickMessage: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D4E2FF', borderRadius: 15, padding: 13, marginBottom: 8 },
-  quickText: { color: '#41516D', fontSize: 14 },
-  messageInput: { minHeight: 120, backgroundColor: '#F8FBFF', borderWidth: 1, borderColor: '#D4E2FF', borderRadius: 15, padding: 15, color: '#07152D', fontSize: 14, textAlignVertical: 'top', marginBottom: 14 },
-  success: { color: '#16834A', fontSize: 12, lineHeight: 17, marginBottom: 12 },
-  primaryButton: { height: 54, borderRadius: 16, backgroundColor: '#0E5DE5', alignItems: 'center', justifyContent: 'center' },
-  disabled: { opacity: 0.5 },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-});

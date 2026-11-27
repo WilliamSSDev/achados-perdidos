@@ -18,19 +18,19 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableWebSecurity 
+@EnableWebSecurity
 public class SecurityConfigurations {
 
-    @Autowired 
+    @Autowired
     SecurityFilter securityFilter;
 
-    @Bean 
+    @Bean
     public String welcomeToBeanWorld(){
         return "Welcome user";
     }
 
     // Defines the security rules and filters applied to incoming HTTP requests.
-    @Bean 
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         System.out.println("Security configurations are being applied.");
         return http
@@ -39,10 +39,11 @@ public class SecurityConfigurations {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 // Do not store authentication in an HTTP session; each request must authenticate itself.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint((req,res,e) -> res.sendError(401, "Autenticação necessária.")))
                 .authorizeHttpRequests(authorize -> authorize
                     // Only authenticated users with the ADMIN role may create items.
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/items").hasRole("ADMIN")
+
                     .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/register").permitAll()
                     .requestMatchers(
@@ -51,7 +52,7 @@ public class SecurityConfigurations {
                     ).permitAll()
                     // Every other request requires the user to be authenticated.
                     .anyRequest().authenticated()
-                    
+
                 )
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

@@ -1,0 +1,25 @@
+{
+  "preview": false,
+  "total": 165.893833,
+  "durations": [
+    19.6265,
+    21.686500000000002,
+    22.4865,
+    20.725333,
+    21.344,
+    25.866500000000002,
+    19.4065,
+    14.752
+  ],
+  "output": "C:\\Users\\uilia\\Documents\\LostFoundSoftwareProject\\lostandfound\\lostandfound\\artifacts\\mvp\\MVP_ACHADOS_E_PERDIDOS.mp4",
+  "audio": {
+    "1": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\WILLIAM\\MVP-01.ogg",
+    "2": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\Rifonas\\MVP-02.ogg",
+    "3": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\WILLIAM\\MVP-03.ogg",
+    "4": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\ALAN\\MVP - CENA 04.m4a",
+    "5": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\ALAN\\MVP - CENA 05.m4a",
+    "6": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\Rifonas\\MVP-066.ogg",
+    "7": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\WILLIAM\\MVP-7.ogg",
+    "8": "C:\\Users\\uilia\\Documents\\videoPitch\\MVP\\ALAN\\MVP - CENA 08.m4a"
+  }
+}

@@ -1,12 +1,11 @@
 import { Platform } from 'react-native';
+import { getAuthErrorMessage } from './authErrors';
 
 const defaultBaseUrl = Platform.OS === 'android'
   ? 'http://10.0.2.2:8080'
   : 'http://localhost:8080';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || defaultBaseUrl;
-
-const API_URL = 'http://localhost:8080';
 
 export async function registerUser(payload) {
   let response;
@@ -24,14 +23,15 @@ export async function registerUser(payload) {
   }
 
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || 'Não foi possível criar a conta.');
+    throw new Error(await getAuthErrorMessage(response, 'register'));
   }
 }
 
 // LOGIN
 export async function loginUser(email, password) {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -40,7 +40,14 @@ export async function loginUser(email, password) {
       email,
       password,
     }),
-  });
+    });
+  } catch {
+    throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+  }
+
+  if (!response.ok) {
+    throw new Error(await getAuthErrorMessage(response, 'login'));
+  }
 
   let data;
 
@@ -50,12 +57,8 @@ export async function loginUser(email, password) {
     data = null;
   }
 
-  if (!response.ok) {
-    throw new Error(
-      data?.message ||
-      data?.error ||
-      'E-mail ou senha inválidos.'
-    );
+  if (!data || typeof data.token !== 'string' || !data.token.trim() || !data.userId) {
+    throw new Error('O servidor retornou uma resposta de login inválida. Tente novamente.');
   }
 
   return data;

@@ -36,13 +36,14 @@ public class LocalController {
 
     @PostMapping("/ensure")
     public ResponseEntity<LocalDTO> ensureLocal(@RequestBody LocalRequestDTO request) {
-        LocalEntity local = localRepository.findByNameIgnoreCase(request.name())
+        String name=Inputs.text(request.name(), "Local", 120);
+        LocalEntity local = localRepository.findByNameIgnoreCase(name)
             .orElseGet(() -> {
                 LocalEntity newLocal = new LocalEntity();
-                newLocal.setName(request.name());
-                newLocal.setAddress(request.address());
-                newLocal.setLatitude(request.latitude());
-                newLocal.setLongitude(request.longitude());
+                newLocal.setName(name);
+                newLocal.setAddress(request.address() == null ? name : request.address());
+                newLocal.setLatitude(request.latitude() == null ? 0.0 : request.latitude());
+                newLocal.setLongitude(request.longitude() == null ? 0.0 : request.longitude());
                 return localRepository.save(newLocal);
             });
 

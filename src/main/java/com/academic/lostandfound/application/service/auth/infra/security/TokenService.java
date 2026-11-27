@@ -41,12 +41,12 @@ public class TokenService {
                 .build()
                 .verify(token)
                 .getSubject();
-        } catch (JWTCreationException exception){
-            throw new RuntimeException("Invalid or expired token", exception);
+        } catch (com.auth0.jwt.exceptions.JWTVerificationException exception){
+            return null;
         }
     }
     private Instant calculateExpirationDate(Integer hours) {
-        return LocalDateTime.now().plusHours(hours).toInstant(ZoneOffset.of("-03:00"));
+        return Instant.now().plusSeconds(hours * 3600L);
     }
 
 }

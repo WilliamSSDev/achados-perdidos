@@ -28,7 +28,7 @@ final class DateTimeParser {
         String trimmedValue = value.trim();
         for (DateTimeFormatter formatter : FORMATTERS) {
             try {
-                return LocalDateTime.parse(trimmedValue, formatter);
+                return LocalDateTime.parse(trimmedValue, formatter.withResolverStyle(java.time.format.ResolverStyle.STRICT));
             } catch (DateTimeParseException ignored) {
                 // Try the next supported user-facing format.
             }

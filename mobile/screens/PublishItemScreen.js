@@ -1,26 +1,25 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { StatusBar } from 'expo-status-bar';
-import { createItem } from '../services/itemService';
+import { pickPhoto } from '../utils/photo';
+import { updateItem, createItem } from '../services/itemService';
 import { ensureLocal, getLocals } from '../services/localService';
 
-const categories = ['ELECTRONICS', 'DOCUMENTS', 'ACCESSORIES', 'BAGS', 'CLOTHES', 'ANIMALS', 'KEYS', 'OTHER'];
+import { categories, formatItemDateTime, formatCurrentDateTime, parseItemDateTime } from '../utils/itemPresentation';
 
-const formatCurrentDateTime = () => {
-  const now = new Date();
-  const pad = (value) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-};
-
-export default function PublishItemScreen({ token, userId, localId, onLocalIdChange, onBack, onCreated }) {
-  const [status, setStatus] = useState('LOST');
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('ELECTRONICS');
-  const [location, setLocation] = useState('');
+export default function PublishItemScreen({ token, userId, onBack, onCreated, item }) {
+  const [localId, setLocalId] = useState(item?.localId || null);
+  const [status, setStatus] = useState(item?.status === 'ENCONTRADO' || item?.status === 'FOUND' ? 'FOUND' : 'LOST');
+  const [title, setTitle] = useState(item?.title || '');
+  const [category, setCategory] = useState(item?.category || 'ELECTRONICS');
+  const [location, setLocation] = useState(item?.location || '');
+  const [imageUrl, setImageUrl] = useState(item?.imageUrl || null);
   const [locals, setLocals] = useState([]);
   const [showLocalOptions, setShowLocalOptions] = useState(false);
-  const [registeredAt, setRegisteredAt] = useState(formatCurrentDateTime);
-  const [description, setDescription] = useState('');
+  const [registeredAt, setRegisteredAt] = useState(() => item?.registeredAt ? formatItemDateTime(item.registeredAt) : formatCurrentDateTime());
+  const [description, setDescription] = useState(item?.description || '');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -39,6 +38,7 @@ export default function PublishItemScreen({ token, userId, localId, onLocalIdCha
   }, [token]);
 
   const submit = async () => {
+    if (isSubmitting) return;
     if (!title.trim() || !location.trim() || !description.trim()) {
       setError('Preencha nome, local e descrição.');
       return;
@@ -51,14 +51,22 @@ export default function PublishItemScreen({ token, userId, localId, onLocalIdCha
       setError('Selecione ou informe um local.');
       return;
     }
+    let parsedRegisteredAt;
+    try {
+      parsedRegisteredAt = parseItemDateTime(registeredAt);
+    } catch (validationError) {
+      setError(validationError.message);
+      return;
+    }
     setIsSubmitting(true);
     setError('');
     try {
       const selectedLocal = localId
         ? { id: localId }
         : await ensureLocal(token, location.trim());
-      const item = await createItem(token, { title: title.trim(), description: description.trim(), category, status, registeredAt: registeredAt.trim() || null, location: location.trim(), imageUrl: null, userId, localId: selectedLocal.id });
-      onCreated?.(item);
+      const payload = { title: title.trim(), description: description.trim(), category, status, registeredAt: parsedRegisteredAt, location: location.trim(), imageUrl, userId, localId: selectedLocal.id };
+      const saved = item ? await updateItem(token, item.id, payload) : await createItem(token, payload);
+      onCreated?.(saved);
     } catch (requestError) {
       setError(requestError.message || 'Não foi possível publicar o item.');
     } finally {
@@ -70,32 +78,54 @@ export default function PublishItemScreen({ token, userId, localId, onLocalIdCha
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <View style={styles.phoneFrame}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.heading}><Pressable onPress={onBack}><Text style={styles.backText}>‹</Text></Pressable><View><Text style={styles.title}>Publicar item</Text><Text style={styles.subtitle}>Preencha as informações do item</Text></View></View>
+        <KeyboardAwareScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          bottomOffset={24}
+          mode="insets"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        >
+          <View style={styles.heading}><Pressable onPress={onBack}><Text style={styles.backText}>‹</Text></Pressable><View style={{ flex: 1, minWidth: 0 }}><Text style={styles.title}>{item ? 'Editar anúncio' : 'Publicar item'}</Text><Text style={styles.subtitle}>Preencha as informações do item</Text></View></View>
           <View style={styles.segmented}><Pressable style={[styles.segment, status === 'LOST' && styles.segmentActive]} onPress={() => setStatus('LOST')}><Text style={styles.segmentText}>😢 Perdi algo</Text></Pressable><Pressable style={[styles.segment, status === 'FOUND' && styles.segmentActive]} onPress={() => setStatus('FOUND')}><Text style={styles.segmentText}>🎉 Encontrei algo</Text></Pressable></View>
-          <Text style={styles.label}>Nome do item</Text><TextInput value={title} onChangeText={setTitle} placeholder="Ex: Carteira marrom de couro" placeholderTextColor="#8B97AA" style={styles.input} />
-          <Text style={styles.label}>Categoria</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>{categories.map((value) => <Pressable key={value} style={[styles.category, category === value && styles.categoryActive]} onPress={() => setCategory(value)}><Text style={[styles.categoryText, category === value && styles.categoryTextActive]}>{value}</Text></Pressable>)}</ScrollView>
+          <Text style={styles.label}>Nome do item</Text><TextInput value={title} onChangeText={setTitle} maxLength={120} placeholder="Ex: Carteira marrom de couro" placeholderTextColor="#8B97AA" style={styles.input} />
+          <Pressable style={styles.localOption} onPress={async () => { try { const photo = await pickPhoto(); if (photo) setImageUrl(photo); } catch (e) { setError(e.message); } }} accessibilityRole="button"><Text style={styles.selectedText}>{imageUrl ? 'Trocar foto' : 'Adicionar foto (opcional)'}</Text></Pressable>
+          {Boolean(imageUrl) && <View><Image source={{ uri: imageUrl }} style={{ width: '100%', height: 160, borderRadius: 16 }} /><Pressable onPress={() => setImageUrl(null)}><Text style={styles.error}>Remover foto</Text></Pressable></View>}
+          <Text style={styles.label}>Categoria</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>{categories.map(({ value, label }) => <Pressable key={value} style={[styles.category, category === value && styles.categoryActive]} onPress={() => setCategory(value)}><Text style={[styles.categoryText, category === value && styles.categoryTextActive]}>{label}</Text></Pressable>)}</ScrollView>
           <Text style={styles.label}>Local</Text>
-          <Pressable style={styles.input} onPress={() => setShowLocalOptions((visible) => !visible)}>
+          <Pressable style={[styles.input, { justifyContent: 'center', minHeight: 50, height: 'auto', paddingVertical: 12 }]} onPress={() => setShowLocalOptions((visible) => !visible)}>
             <Text style={location ? styles.selectedText : styles.placeholderText}>{location || 'Selecione um local'}</Text>
           </Pressable>
           {showLocalOptions && <View style={styles.localOptions}>
-            {locals.map((local) => <Pressable key={local.id} style={styles.localOption} onPress={() => { setLocation(local.name); onLocalIdChange?.(local.id); setShowLocalOptions(false); }}><Text style={styles.selectedText}>{local.name}</Text></Pressable>)}
-            <TextInput value={location && !localId ? location : ''} onChangeText={(value) => { setLocation(value); onLocalIdChange?.(null); }} placeholder="Novo local" placeholderTextColor="#8B97AA" style={styles.newLocalInput} />
+            {locals.map((local) => <Pressable key={local.id} style={styles.localOption} onPress={() => { setLocation(local.name); setLocalId(local.id); setShowLocalOptions(false); }}><Text style={styles.selectedText}>{local.name}</Text></Pressable>)}
+            <TextInput value={location && !localId ? location : ''} onChangeText={(value) => { setLocation(value); setLocalId(null); }} placeholder="Novo local" placeholderTextColor="#8B97AA" style={styles.newLocalInput} />
           </View>}
-          <Text style={styles.label}>Data e hora</Text><TextInput value={registeredAt} onChangeText={setRegisteredAt} placeholder="AAAA-MM-DD HH:mm" placeholderTextColor="#8B97AA" style={styles.input} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
-          <Text style={styles.label}>Descrição</Text><TextInput value={description} onChangeText={setDescription} placeholder="Descreva o item..." placeholderTextColor="#8B97AA" multiline style={[styles.input, styles.description]} />
-          {error && <Text style={styles.error}>{error}</Text>}
-          <Pressable style={[styles.primaryButton, isSubmitting && styles.disabled]} onPress={submit} disabled={isSubmitting}>{isSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Publicar item</Text>}</Pressable>
-        </ScrollView>
+          <Text style={styles.label}>Data e hora aproximadas (DD/MM/AAAA HH:mm)</Text><TextInput value={registeredAt} onChangeText={setRegisteredAt} placeholder="Ex: 08/11/2026 14:30" placeholderTextColor="#8B97AA" style={styles.input} autoCapitalize="none" maxLength={16} accessibilityLabel="Data e hora aproximadas, dia/mês/ano hora:minuto" />
+          <View>
+            <Text style={styles.label}>Descrição</Text>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              maxLength={2000}
+              placeholder="Descreva o item..."
+              placeholderTextColor="#8B97AA"
+              accessibilityLabel="Descrição do item"
+              multiline
+              style={[styles.input, styles.description]}
+            />
+          </View>
+          {Boolean(error) && <Text style={styles.error}>{error}</Text>}
+          <Pressable style={[styles.primaryButton, isSubmitting && styles.disabled]} onPress={submit} disabled={isSubmitting}>{isSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{item ? 'Salvar alterações' : 'Publicar item'}</Text>}</Pressable>
+        </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#020918', alignItems: 'center', justifyContent: 'center' },
-  phoneFrame: { width: 390, maxWidth: '95%', height: 844, maxHeight: '95%', backgroundColor: '#F0F4FF', borderRadius: 38, overflow: 'hidden' },
+  safeArea: { flex: 1, backgroundColor: '#F0F4FF', alignItems: 'center', justifyContent: 'center' },
+  phoneFrame: { flex: 1, width: '100%', maxWidth: 560, backgroundColor: '#F0F4FF', borderRadius: 0, overflow: 'hidden' },
+  scroll: { flex: 1 },
   content: { padding: 20, paddingTop: 42, paddingBottom: 32 },
   heading: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 24 },
   backText: { color: '#0E5DE5', fontSize: 30, lineHeight: 30, marginRight: 22 },
@@ -119,7 +149,7 @@ const styles = StyleSheet.create({
   categoryTextActive: { color: '#FFFFFF', fontWeight: '700' },
   description: { height: 110, textAlignVertical: 'top', paddingTop: 14 },
   error: { color: '#C43D3D', fontSize: 13, lineHeight: 18, marginBottom: 12 },
-  primaryButton: { height: 54, borderRadius: 16, backgroundColor: '#0E5DE5', alignItems: 'center', justifyContent: 'center' },
+  primaryButton: { minHeight: 54, padding: 12, borderRadius: 16, backgroundColor: '#0E5DE5', alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.7 },
   primaryButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { createRef, memo, useCallback, useMemo, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +14,7 @@ import {
   Pressable,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { router } from 'expo-router';
 import { registerUser } from '../services/authService';
 
 const MailIcon = ({ size = 18, color = '#B3B9C3' }) => (
@@ -50,15 +51,67 @@ const CityIcon = ({ size = 18, color = '#B3B9C3' }) => (
   </Svg>
 );
 
+const registrationFields = [
+  { field: 'name', label: 'Nome completo', placeholder: 'Maria Silva', Icon: UserIcon, autoCapitalize: 'words' },
+  { field: 'email', label: 'E-mail', placeholder: 'maria@email.com', Icon: MailIcon, keyboardType: 'email-address' },
+  { field: 'phoneString', label: 'Telefone', placeholder: '(11) 99999-9999', Icon: PhoneIcon, keyboardType: 'phone-pad' },
+  { field: 'city', label: 'Cidade', placeholder: 'São Paulo, SP', Icon: CityIcon, autoCapitalize: 'words' },
+  { field: 'password', label: 'Senha', placeholder: 'Mínimo 8 caracteres', Icon: LockIcon, secureTextEntry: true },
+  { field: 'confirmPassword', label: 'Confirmar senha', placeholder: 'Repita a senha', Icon: LockIcon, secureTextEntry: true },
+];
+
+// Keep each native input mounted and its focus state local while typing.
+const RegistrationField = memo(function RegistrationField({ config, value, onChange, inputRef, nextInputRef }) {
+  const [focused, setFocused] = useState(false);
+  const { field, label, placeholder, Icon, ...inputProps } = config;
+  // Opt out of credential-autofill heuristics on this signup form. Switching the
+  // password suggestion bar can resize the mobile keyboard between fields.
+  const autofillProps = Platform.OS === 'ios'
+    ? { textContentType: 'none' }
+    : { autoComplete: 'off', importantForAutofill: 'no' };
+
+  return (
+    <View style={styles.inputGroup} collapsable={false}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
+        <View style={styles.inputIconWrap}><Icon /></View>
+        <TextInput
+          ref={inputRef}
+          nativeID={`register-${field}`}
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={(text) => onChange(field, text)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onSubmitEditing={() => nextInputRef?.current?.focus()}
+          returnKeyType={nextInputRef ? 'next' : 'done'}
+          submitBehavior={nextInputRef ? 'submit' : 'blurAndSubmit'}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          underlineColorAndroid="transparent"
+          placeholder={placeholder}
+          placeholderTextColor="#909DB7"
+          style={[styles.input, Platform.OS === 'web' && styles.inputWebReset]}
+          {...autofillProps}
+          {...inputProps}
+        />
+      </View>
+    </View>
+  );
+});
+
 export default function RegisterScreen({ onLogin }) {
   const [form, setForm] = useState({ name: '', email: '', phoneString: '', city: '', password: '', confirmPassword: '' });
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [statusType, setStatusType] = useState('error');
 
-  const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const inputRefs = useMemo(() => registrationFields.map(() => createRef()), []);
+  const updateField = useCallback((field, value) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  }, []);
   const showError = (message) => {
     setStatusType('error');
     setStatusMessage(message);
@@ -108,46 +161,38 @@ export default function RegisterScreen({ onLogin }) {
         }
   };
 
-  const renderInput = ({ field, label, placeholder, icon, ...inputProps }) => (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputWrap, focusedField === field && styles.inputWrapFocused]}>
-        <View style={styles.inputIconWrap}>{icon}</View>
-        <TextInput
-          value={form[field]}
-          onChangeText={(value) => updateField(field, value)}
-          onFocus={() => setFocusedField(field)}
-          onBlur={() => setFocusedField(null)}
-          placeholder={placeholder}
-          placeholderTextColor="#909DB7"
-          style={[styles.input, styles.inputWebReset]}
-          {...inputProps}
-        />
-      </View>
-    </View>
-  );
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <View style={styles.phoneFrame}>
-        <KeyboardAvoidingView style={styles.registerScreen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardAvoidingView style={styles.registerScreen} enabled={Platform.OS === 'ios'} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="none"
+            removeClippedSubviews={false}
+            automaticallyAdjustKeyboardInsets={false}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.topBar}>
               <Pressable onPress={onLogin} accessibilityRole="button"><Text style={styles.backArrow}>‹</Text></Pressable>
-              <View><Text style={styles.pageTitle}>Criar conta</Text><Text style={styles.pageSubtitle}>Preencha seus dados para começar</Text></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.pageTitle}>Criar conta</Text><Text style={styles.pageSubtitle}>Preencha seus dados para começar</Text></View>
             </View>
-            {renderInput({ field: 'name', label: 'Nome completo', placeholder: 'Maria Silva', icon: <UserIcon />, autoCapitalize: 'words' })}
-            {renderInput({ field: 'email', label: 'E-mail', placeholder: 'maria@email.com', icon: <MailIcon />, keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false })}
-            {renderInput({ field: 'phoneString', label: 'Telefone', placeholder: '(11) 99999-9999', icon: <PhoneIcon />, keyboardType: 'phone-pad' })}
-            {renderInput({ field: 'city', label: 'Cidade', placeholder: 'São Paulo, SP', icon: <CityIcon />, autoCapitalize: 'words' })}
-            {renderInput({ field: 'password', label: 'Senha', placeholder: 'Mínimo 8 caracteres', icon: <LockIcon />, secureTextEntry: true })}
-            {renderInput({ field: 'confirmPassword', label: 'Confirmar senha', placeholder: 'Repita a senha', icon: <LockIcon />, secureTextEntry: true })}
+            {registrationFields.map((config, index) => (
+              <RegistrationField
+                key={config.field}
+                config={config}
+                value={form[config.field]}
+                onChange={updateField}
+                inputRef={inputRefs[index]}
+                nextInputRef={inputRefs[index + 1]}
+              />
+            ))}
             <Pressable style={styles.termsRow} onPress={() => setAcceptedTerms((current) => !current)} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }}>
               <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>{acceptedTerms && <Text style={styles.checkboxMark}>✓</Text>}</View>
-              <Text style={styles.termsText}>Concordo com os <Text style={styles.termsLink}>Termos de Uso</Text> e a <Text style={styles.termsLink}>Política de Privacidade</Text></Text>
+              <Text style={styles.termsText}>Concordo com os <Text style={styles.termsLink} onPress={(event) => { event.stopPropagation(); router.push('/legal'); }}>Termos de Uso</Text> e a <Text style={styles.termsLink} onPress={(event) => { event.stopPropagation(); router.push('/legal'); }}>Política de Privacidade</Text></Text>
             </Pressable>
-            {statusMessage && <Text style={[styles.statusMessage, statusType === 'success' && styles.successMessage]}>{statusMessage}</Text>}
+            {Boolean(statusMessage) && <Text style={[styles.statusMessage, statusType === 'success' && styles.successMessage]}>{statusMessage}</Text>}
             <Pressable style={[styles.primaryButton, isSubmitting && styles.primaryButtonDisabled]} onPress={handleRegister} disabled={isSubmitting}>
               {isSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Cadastrar</Text>}
             </Pressable>
@@ -160,10 +205,10 @@ export default function RegisterScreen({ onLogin }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#020918', alignItems: 'center', justifyContent: 'center' },
-  phoneFrame: { width: 390, maxWidth: '95%', height: 844, maxHeight: '95%', backgroundColor: '#F4F7FB', borderRadius: 38, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 14 }, shadowOpacity: 0.28, shadowRadius: 20, elevation: 10 },
+  safeArea: { flex: 1, backgroundColor: '#F0F4FF', alignItems: 'center', justifyContent: 'center' },
+  phoneFrame: { flex: 1, width: '100%', maxWidth: 560, backgroundColor: '#F4F7FB', borderRadius: 0, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 14 }, shadowOpacity: 0.28, shadowRadius: 20, elevation: 10 },
   registerScreen: { flex: 1, backgroundColor: '#F0F4FF' },
-  scrollContent: { paddingTop: 42, paddingHorizontal: 38, paddingBottom: 32 },
+  scrollContent: { paddingTop: 42, paddingHorizontal: 24, paddingBottom: 32 },
   topBar: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 26 },
   backArrow: { color: '#1D63F0', fontSize: 34, lineHeight: 30, marginRight: 22, marginTop: -3 },
   pageTitle: { color: '#0B1730', fontSize: 20, fontWeight: '700', lineHeight: 24 },
@@ -171,9 +216,9 @@ const styles = StyleSheet.create({
   inputGroup: { marginBottom: 14 },
   label: { fontSize: 15, color: '#1D2B42', fontWeight: '700', marginBottom: 8 },
   inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FBFF', borderRadius: 14, height: 54, paddingHorizontal: 14, borderWidth: 1, borderColor: '#D6DDEA' },
-  inputWrapFocused: { borderColor: '#2A63E5', shadowColor: '#2A63E5', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.16, shadowRadius: 3, elevation: 1 },
+  inputWrapFocused: { borderColor: '#2A63E5' },
   inputIconWrap: { marginRight: 10, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, height: 54, color: '#1D2B42', fontSize: 16 },
+  input: { flex: 1, minWidth: 0, height: 52, paddingVertical: 0, color: '#1D2B42', fontSize: 16 },
   inputWebReset: { outlineStyle: 'none' },
   termsRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 4, marginBottom: 24 },
   checkbox: { width: 20, height: 20, borderRadius: 3, borderWidth: 1, borderColor: '#AAB7CC', alignItems: 'center', justifyContent: 'center', marginRight: 10, marginTop: 1 },

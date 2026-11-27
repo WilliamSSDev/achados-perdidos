@@ -6,10 +6,9 @@ Sistema acadêmico para gerenciamento de objetos perdidos e encontrados.
 
 ## 👥 Equipe
 
-- William
-- Enzo
-- Alan
-- Gabriel
+- William Sampaio Souza
+- Alan Gonzaga Teles
+- Enzo Rifonas
 
 ---
 
@@ -25,7 +24,7 @@ Sistema acadêmico para gerenciamento de objetos perdidos e encontrados.
 - **PostgreSQL** (Hospedado via Supabase)
 
 ### Frontend
-- A definir
+- React Native com Expo SDK 57 e Expo Router
 
 ---
 
@@ -60,3 +59,8 @@ Cada tarefa deve possuir uma Issue correspondente e ser atribuída a pelo menos 
 ```bash
 git clone [https://github.com/WilliamSSDev/achados-perdidos.git](https://github.com/WilliamSSDev/achados-perdidos.git)
 cd achados-perdidos
+
+
+## Apresentação do projeto
+
+O ambiente local de demonstração, as contas fictícias e os roteiros estão em [docs/apresentacao/COMO_EXECUTAR.md](docs/apresentacao/COMO_EXECUTAR.md). O perfil demo usa banco H2 separado do Supabase.

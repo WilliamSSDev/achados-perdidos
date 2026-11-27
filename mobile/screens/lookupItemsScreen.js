@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useEffect,
   useMemo,
@@ -8,7 +9,6 @@ import {
   ActivityIndicator,
   Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,7 +23,10 @@ import Svg, {
   Path,
 } from 'react-native-svg';
 
+import Avatar from '../components/Avatar';
+
 import { getItems } from '../services/itemService';
+import { formatItemDateTime, getCategoryLabel, getStatusLabel, normalizeSearch } from '../utils/itemPresentation';
 
 
 /* =========================================================
@@ -148,45 +151,10 @@ const isReturnedStatus = (status) => {
   const value = normalizeStatus(status);
 
   return (
+    value === 'RECUPERADO' ||
     value === 'RETURNED' ||
     value === 'DEVOLVIDO'
   );
-};
-
-
-const getStatusLabel = (status) => {
-  if (isLostStatus(status)) {
-    return 'Perdido';
-  }
-
-  if (isFoundStatus(status)) {
-    return 'Encontrado';
-  }
-
-  if (isReturnedStatus(status)) {
-    return 'Devolvido';
-  }
-
-  return status || 'Desconhecido';
-};
-
-
-const formatDate = (dateString) => {
-  if (!dateString) {
-    return '';
-  }
-
-  const date = new Date(dateString);
-
-  if (Number.isNaN(date.getTime())) {
-    return dateString;
-  }
-
-  return date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
 };
 
 
@@ -194,11 +162,12 @@ const formatDate = (dateString) => {
    ITEM CARD
 ========================================================= */
 
-function ItemCard({
+export function ItemCard({
   item,
   onPress,
 }) {
   const isLost = isLostStatus(item.status);
+  const isReturned = isReturnedStatus(item.status);
 
   return (
     <Pressable
@@ -237,7 +206,7 @@ function ItemCard({
           <View
             style={[
               styles.statusBadge,
-              isLost
+              isReturned ? styles.returnedCard : isLost
                 ? styles.lostBadge
                 : styles.foundBadge,
             ]}
@@ -245,7 +214,7 @@ function ItemCard({
             <Text
               style={[
                 styles.statusBadgeText,
-                isLost
+                isReturned ? styles.returnedNumber : isLost
                   ? styles.lostBadgeText
                   : styles.foundBadgeText,
               ]}
@@ -255,7 +224,7 @@ function ItemCard({
           </View>
 
           <Text style={styles.itemDate}>
-            {formatDate(item.registeredAt)}
+            {formatItemDateTime(item.registeredAt)}
           </Text>
 
         </View>
@@ -272,7 +241,7 @@ function ItemCard({
             style={styles.categoryText}
             numberOfLines={1}
           >
-            {item.category}
+            {getCategoryLabel(item.category)}
           </Text>
         ) : null}
 
@@ -304,6 +273,9 @@ export default function LookupItemsScreen({
   token,
   onPublishItem,
   onItemPress,
+  onProfilePress,
+  profile,
+  revision,
 }) {
 
   const [items, setItems] = useState([]);
@@ -325,55 +297,30 @@ export default function LookupItemsScreen({
      LOAD ITEMS FROM API
   ======================================================= */
 
-  const loadItems = async () => {
+  const [reloadKey, setReloadKey] = useState(0);
 
-    if (!token) {
-      setErrorMessage(
-        'Token de autenticação não encontrado.'
-      );
-
-      setIsLoading(false);
-
-      return;
-    }
-
-    try {
-
-      setIsLoading(true);
-      setErrorMessage('');
-
-      const data = await getItems(token);
-
-      console.log(
-        'Itens recebidos da API:',
-        data
-      );
-
-      setItems(data);
-
-    } catch (error) {
-
-      console.error(
-        'Erro ao buscar itens:',
-        error
-      );
-
-      setErrorMessage(
-        error.message ||
-        'Não foi possível carregar os itens.'
-      );
-
-    } finally {
-
-      setIsLoading(false);
-
-    }
+  const loadItems = () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    setReloadKey((key) => key + 1);
   };
 
-
   useEffect(() => {
-    loadItems();
-  }, [token]);
+    let active = true;
+    const request = token
+      ? getItems(token)
+      : Promise.reject(new Error('Token de autenticação não encontrado.'));
+
+    request.then((data) => {
+      if (active) setItems(data);
+    }).catch((error) => {
+      if (active) setErrorMessage(error.message || 'Não foi possível carregar os itens.');
+    }).finally(() => {
+      if (active) setIsLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [token, reloadKey, revision]);
 
 
   /* =======================================================
@@ -408,7 +355,7 @@ export default function LookupItemsScreen({
   const filteredItems = useMemo(() => {
 
     const normalizedSearch =
-      search.trim().toLowerCase();
+      normalizeSearch(search);
 
 
     return items.filter((item) => {
@@ -422,6 +369,7 @@ export default function LookupItemsScreen({
       }
 
 
+      if (selectedFilter === 'returned') matchesFilter = isReturnedStatus(item.status);
       if (selectedFilter === 'found') {
         matchesFilter =
           isFoundStatus(item.status);
@@ -429,16 +377,16 @@ export default function LookupItemsScreen({
 
 
       const title =
-        item.title?.toLowerCase() || '';
+        normalizeSearch(item.title);
 
       const description =
-        item.description?.toLowerCase() || '';
+        normalizeSearch(item.description);
 
       const category =
-        item.category?.toLowerCase() || '';
+        normalizeSearch(getCategoryLabel(item.category));
 
       const location =
-        item.location?.toLowerCase() || '';
+        normalizeSearch(item.location);
 
 
       const matchesSearch =
@@ -483,7 +431,7 @@ export default function LookupItemsScreen({
 
             <View style={styles.headerTop}>
 
-              <View>
+              <View style={{ flex: 1, minWidth: 0, marginRight: 12 }}>
 
                 <Text style={styles.greeting}>
                   Olá 👋
@@ -495,15 +443,7 @@ export default function LookupItemsScreen({
 
               </View>
 
-              <View
-                style={styles.profileAvatar}
-                accessible
-                accessibilityLabel="Perfil de Maria Silva"
-              >
-                <Text style={styles.profileAvatarText}>
-                  MS
-                </Text>
-              </View>
+              <Avatar profile={profile} onPress={onProfilePress} />
 
             </View>
 
@@ -611,6 +551,7 @@ export default function LookupItemsScreen({
 
               </Pressable>
 
+              <Pressable style={[styles.filterButton, selectedFilter === 'returned' && styles.filterButtonActive]} onPress={() => setSelectedFilter('returned')}><Text style={[styles.filterText, selectedFilter === 'returned' && styles.filterTextActive]}>Recuperados</Text></Pressable>
             </View>
 
 
@@ -722,7 +663,7 @@ export default function LookupItemsScreen({
                       styles.returnedLabel,
                     ]}
                   >
-                    Devolvidos
+                    Recuperados
                   </Text>
 
                 </View>
@@ -850,18 +791,15 @@ const styles = StyleSheet.create({
 
   safeArea: {
     flex: 1,
-    backgroundColor: '#020918',
+    backgroundColor: '#F0F4FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   phoneFrame: {
-    width: 390,
-    maxWidth: '95%',
-    height: 844,
-    maxHeight: '95%',
+    flex: 1, width: '100%', maxWidth: 560,
     backgroundColor: '#F0F4FF',
-    borderRadius: 38,
+    borderRadius: 0,
     overflow: 'hidden',
 
     shadowColor: '#000',
@@ -948,6 +886,7 @@ const styles = StyleSheet.create({
   },
 
   searchInput: {
+    minWidth: 0,
     flex: 1,
     height: 46,
     marginLeft: 11,
@@ -974,6 +913,7 @@ const styles = StyleSheet.create({
   /* FILTERS */
 
   filters: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 11,
@@ -1016,8 +956,9 @@ const styles = StyleSheet.create({
   },
 
   statCard: {
-    width: 105,
-    height: 66,
+    minWidth: 124,
+    minHeight: 72,
+    paddingVertical: 12,
 
     borderRadius: 15,
 
@@ -1141,12 +1082,15 @@ const styles = StyleSheet.create({
   },
 
   itemInfo: {
+    minWidth: 0,
     flex: 1,
     marginLeft: 15,
   },
 
   itemTopRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
     alignItems: 'center',
     justifyContent: 'space-between',
 

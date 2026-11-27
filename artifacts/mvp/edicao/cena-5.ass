@@ -1,0 +1,18 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Base,Arial,34,&H00FFFFFF,&H00FFFFFF,&H00101D3C,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,100,1000,80,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,95)\fs32\c&HFFCC8B&\b1}ACHADOS & PERDIDOS
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,150)\fs24\c&HFFCC8B&\b0}DEMONSTRAÇÃO FUNCIONAL
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,260)\fs62\c&HFFFFFF&\b1}Perfil público\Ne permissões
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,440)\fs26\c&HFFCC8B&\b0}CENA 05  •  Alan
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,965)\fs23\c&HD3C3B1&\b0}Ambiente de demonstração • dados fictícios
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,575)\fs34\c&HFFFFFF&\b0}Perfil público do anunciante
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,685)\fs34\c&HFFFFFF&\b0}Anúncios vinculados à conta
+Dialogue: 0,0:00:00.00,0:00:21.34,Base,,0,0,0,,{\an7\pos(100,795)\fs34\c&HFFFFFF&\b0}Sem edição por outra pessoa

@@ -55,6 +55,9 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String city;
 
+    @Column(columnDefinition = "text")
+    private String avatarUrl;
+
     @OneToMany(mappedBy = "userId")
     private List<Item> items = new ArrayList<>();
 

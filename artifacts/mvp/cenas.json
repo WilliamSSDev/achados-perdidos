@@ -1,0 +1,101 @@
+[
+  {
+    "id": 1,
+    "narrator": "William",
+    "title": "Apresentação do MVP",
+    "source": "william.webm",
+    "start": 1.321000000000006,
+    "end": 5.145000000000007,
+    "duration": 3.8240000000000007
+  },
+  {
+    "id": 2,
+    "narrator": "Enzo",
+    "title": "Autenticação e identificação",
+    "source": "william.webm",
+    "start": 5.557000000000006,
+    "end": 9.926000000000005,
+    "duration": 4.369
+  },
+  {
+    "id": 3,
+    "narrator": "William",
+    "title": "Validação e cadastro de item",
+    "source": "william.webm",
+    "start": 9.926000000000005,
+    "end": 19.572000000000006,
+    "duration": 9.646
+  },
+  {
+    "id": 4,
+    "narrator": "Alan",
+    "title": "Consulta entre usuários e pesquisa",
+    "source": "alan.webm",
+    "start": 1.263999999999995,
+    "end": 7.112999999999994,
+    "duration": 5.848999999999999
+  },
+  {
+    "id": 5,
+    "narrator": "Alan",
+    "title": "Perfil público e permissões",
+    "source": "alan.webm",
+    "start": 7.112999999999994,
+    "end": 11.187999999999995,
+    "duration": 4.075000000000001
+  },
+  {
+    "id": 6,
+    "narrator": "Enzo",
+    "title": "Envio de mensagem",
+    "source": "alan.webm",
+    "start": 11.576999999999995,
+    "end": 17.378999999999994,
+    "duration": 5.802
+  },
+  {
+    "id": 6,
+    "narrator": "Enzo",
+    "title": "Recebimento e resposta",
+    "source": "william.webm",
+    "start": 41.623000000000005,
+    "end": 47.376000000000005,
+    "duration": 5.753
+  },
+  {
+    "id": 6,
+    "narrator": "Enzo",
+    "title": "Resposta recebida na outra conta",
+    "source": "alan.webm",
+    "start": 23.659999999999993,
+    "end": 28.314999999999998,
+    "duration": 4.655000000000005
+  },
+  {
+    "id": 7,
+    "narrator": "William",
+    "title": "Confirmação da recuperação",
+    "source": "william.webm",
+    "start": 52.39300000000001,
+    "end": 56.574000000000005,
+    "duration": 4.180999999999997
+  },
+  {
+    "id": 7,
+    "narrator": "William",
+    "title": "Estado atualizado para outro usuário",
+    "source": "alan.webm",
+    "start": 32.858,
+    "end": 35.340999999999994,
+    "duration": 2.482999999999997
+  },
+  {
+    "id": 8,
+    "narrator": "Alan",
+    "title": "Persistência após nova consulta",
+    "source": "william.webm",
+    "start": 59.057,
+    "end": 63.83900000000001,
+    "duration": 4.782000000000011
+  }
+]

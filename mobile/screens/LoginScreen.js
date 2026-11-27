@@ -1,9 +1,12 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import {
   ActivityIndicator,
-  SafeAreaView,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -83,8 +86,6 @@ export default function LoginScreen({
         password
       );
 
-      console.log('Login response:', data);
-
       const token =
         data.token ||
         data.jwt ||
@@ -96,12 +97,13 @@ export default function LoginScreen({
         );
       }
 
-      console.log('Login realizado com sucesso!');
-      console.log('JWT:', token);
-
       onLoginSuccess({
         token,
         userId: data.userId,
+        email: normalizedEmail,
+        name: data.name,
+        city: data.city,
+        avatarUrl: data.avatarUrl,
       });
 
     } catch (error) {
@@ -120,18 +122,9 @@ export default function LoginScreen({
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
 
-      <View style={styles.phoneFrame}>
+      <KeyboardAvoidingView style={styles.phoneFrame} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.headerSection}>
-
-          <View style={styles.timeRow}>
-            <Text style={styles.timeText}>9:41</Text>
-
-            <View style={styles.statusIcons}>
-              <View style={styles.statusDot} />
-              <View style={styles.statusDot} />
-              <View style={styles.statusDot} />
-            </View>
-          </View>
 
           <View style={styles.logoWrap}>
             <View style={styles.logoCircle}>
@@ -205,10 +198,6 @@ export default function LoginScreen({
             </View>
           </View>
 
-          <Text style={styles.forgotPassword}>
-            Esqueci a senha?
-          </Text>
-
           {/* ERROR */}
 
           {errorMessage ? (
@@ -256,7 +245,8 @@ export default function LoginScreen({
             <View style={styles.dot} />
           </View>
         </View>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -264,18 +254,15 @@ export default function LoginScreen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#020918',
+    backgroundColor: '#F0F4FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   phoneFrame: {
-    width: 390,
-    maxWidth: '95%',
-    height: 844,
-    maxHeight: '95%',
+    flex: 1, width: '100%', maxWidth: 560,
     backgroundColor: '#F4F7FB',
-    borderRadius: 38,
+    borderRadius: 0,
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: {
@@ -364,6 +351,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F4F7FB',
     paddingTop: 26,
+    paddingBottom: 32,
     paddingHorizontal: 24,
   },
 
