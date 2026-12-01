@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import jakarta.servlet.DispatcherType;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -31,7 +32,7 @@ public class SecurityConfigurations {
 
     // Defines the security rules and filters applied to incoming HTTP requests.
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, AuthRateLimiter authRateLimiter) throws Exception {
         System.out.println("Security configurations are being applied.");
         return http
                 // CSRF protection is disabled because this API uses stateless authentication.
@@ -43,6 +44,12 @@ public class SecurityConfigurations {
                 .authorizeHttpRequests(authorize -> authorize
                     // Only authenticated users with the ADMIN role may create items.
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .dispatcherTypeMatchers(DispatcherType.FORWARD).permitAll()
+                    .requestMatchers(HttpMethod.GET,
+                        "/", "/index.html", "/favicon.ico", "/assets/**", "/_expo/**",
+                        "/login", "/register", "/lookup", "/publish", "/detail", "/profile",
+                        "/contact", "/inbox", "/edit-profile", "/edit-item", "/settings", "/legal",
+                        "/healthz").permitAll()
 
                     .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/register").permitAll()
@@ -55,6 +62,7 @@ public class SecurityConfigurations {
 
                 )
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new AuthRateLimitFilter(authRateLimiter), SecurityFilter.class)
                 .build();
     }
 
@@ -68,6 +76,7 @@ public class SecurityConfigurations {
                 "http://127.0.0.1:19006"));
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
+        configuration.setExposedHeaders(java.util.List.of("Retry-After"));
 
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

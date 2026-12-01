@@ -1,5 +1,5 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import {
@@ -68,6 +68,16 @@ export default function LoginScreen({
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showDevelopmentMessage, setShowDevelopmentMessage] = useState(false);
+  const developmentMessageTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(developmentMessageTimer.current), []);
+
+  const handleForgotPassword = () => {
+    clearTimeout(developmentMessageTimer.current);
+    setShowDevelopmentMessage(true);
+    developmentMessageTimer.current = setTimeout(() => setShowDevelopmentMessage(false), 3000);
+  };
 
   const handleLogin = async () => {
     const normalizedEmail = email.trim().toLowerCase();
@@ -198,6 +208,19 @@ export default function LoginScreen({
             </View>
           </View>
 
+          <Pressable
+            style={styles.forgotPasswordButton}
+            accessibilityRole="button"
+            onPress={handleForgotPassword}
+          >
+            <Text style={styles.forgotPasswordText}>Esqueceu a senha?</Text>
+          </Pressable>
+          {showDevelopmentMessage && (
+            <Text style={styles.developmentMessage} accessibilityLiveRegion="polite">
+              Ainda em desenvolvimento
+            </Text>
+          )}
+
           {/* ERROR */}
 
           {errorMessage ? (
@@ -252,6 +275,23 @@ export default function LoginScreen({
 }
 
 const styles = StyleSheet.create({
+  forgotPasswordButton: {
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  forgotPasswordText: {
+    color: '#2868F0',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  developmentMessage: {
+    color: '#2868F0',
+    fontSize: 14,
+    textAlign: 'right',
+    marginBottom: 12,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: '#F0F4FF',

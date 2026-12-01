@@ -4,6 +4,45 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { categories, formatCurrentDateTime, formatItemDateTime, getCategoryLabel, getStatusLabel, normalizeSearch, parseItemDateTime } from '../utils/itemPresentation.js';
 import { getAuthErrorMessage } from '../services/authErrors.js';
+import { formatPhone, isValidPhone, PHONE_ERROR, phoneDigits } from '../utils/phoneNumber.js';
+import { cities, cityLabel, isValidCity, searchCities } from '../utils/cities.js';
+
+test('sugestões de cidade ignoram acentos e priorizam nomes mais próximos', () => {
+  assert.equal(searchCities('sao')[0].value, 'SAO_PAULO');
+  assert.equal(searchCities('São Paulo')[0].value, 'SAO_PAULO');
+  assert.equal(searchCities('rio')[0].value, 'RIO_DE_JANEIRO');
+  assert.equal(searchCities('sao paolo')[0].value, 'SAO_PAULO');
+  assert.equal(searchCities('zzzzzz').length, 0);
+  assert.equal(searchCities('').length, 27);
+  assert.equal(cityLabel('SAO_PAULO'), 'São Paulo');
+  assert.equal(isValidCity('São Paulo'), false);
+  assert.equal(isValidCity('SAO_PAULO'), true);
+});
+
+test('opções de cidade correspondem aos valores aceitos pelo backend', () => {
+  const source = readFileSync(new URL('../../src/main/java/com/academic/lostandfound/domain/model/City.java', import.meta.url), 'utf8');
+  const values = source.slice(source.indexOf('{') + 1, source.lastIndexOf('}')).split(',').map((value) => value.trim());
+  assert.deepEqual(cities.map(({ value }) => value).sort(), values.sort());
+});
+
+test('celular recebe máscara com DDD durante digitação e permite apagar', () => {
+  for (const [input, expected] of [['', ''], ['1', '(1'], ['11', '(11'], ['119', '(11) 9'],
+    ['1198765', '(11) 98765'], ['11987654321', '(11) 98765-4321'],
+    ['(11) 98765-432', '(11) 98765-432'], ['1198765432199', '(11) 98765-4321']]) {
+    assert.equal(formatPhone(input), expected);
+  }
+  assert.equal(phoneDigits('(11) 98765-4321'), '11987654321');
+});
+
+test('celular exige DDD válido e exatamente 11 dígitos', () => {
+  for (const phone of ['11987654321', '(21) 91234-5678', '(55) 99999-9999']) {
+    assert.ok(isValidPhone(phone), phone);
+  }
+  for (const phone of ['', '987654321', '1198765432', '119876543210', '00987654321',
+    '20987654321', '11887654321', '+55 11 98765-4321', 'abc11987654321', '(11 98765-4321']) {
+    assert.equal(isValidPhone(phone), false, phone);
+  }
+});
 
 test('categorias e aliases são exibidos em português sem alterar os valores da API', () => {
   assert.equal(categories.find(({ value }) => value === 'DOCUMENTS').label, 'Documentos');
@@ -79,7 +118,7 @@ function authClient(fetch, apiUrl) {
     .replace(/^import .*;$/gm, '').replace(/export async function/g, 'async function');
   const sandbox = {
     Platform: { OS: 'android' }, process: { env: { EXPO_PUBLIC_API_URL: apiUrl } },
-    fetch, getAuthErrorMessage,
+    fetch, getAuthErrorMessage, isValidPhone, PHONE_ERROR, phoneDigits,
   };
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);
@@ -93,7 +132,7 @@ test('login e cadastro respeitam a URL configurada no aplicativo', async () => {
     return new Response(JSON.stringify({ token: 'test-token', userId: 1 }));
   }, 'https://example.invalid');
   await client.loginUser('test@example.invalid', 'password');
-  await client.registerUser({});
+  await client.registerUser({ phoneString: '11987654321' });
   assert.deepEqual(urls, ['https://example.invalid/auth/login', 'https://example.invalid/auth/register']);
 });
 
@@ -104,14 +143,26 @@ test('Android usa a mesma URL do emulador no login e cadastro', async () => {
     return new Response(JSON.stringify({ token: 'test-token', userId: 1 }));
   });
   await client.loginUser('test@example.invalid', 'password');
-  await client.registerUser({});
+  await client.registerUser({ phoneString: '11987654321' });
   assert.deepEqual(urls, ['http://10.0.2.2:8080/auth/login', 'http://10.0.2.2:8080/auth/register']);
 });
 
 test('falha de rede tem mensagem clara no login e no cadastro', async () => {
   const client = authClient(async () => { throw new TypeError('Failed to fetch'); });
   await assert.rejects(client.loginUser('test@example.invalid', 'password'), /conectar ao servidor/);
-  await assert.rejects(client.registerUser({}), /conectar ao servidor/);
+  await assert.rejects(client.registerUser({ phoneString: '11987654321' }), /conectar ao servidor/);
+});
+
+test('cadastro envia apenas dígitos e rejeita celular inválido antes da requisição', async () => {
+  const bodies = [];
+  const client = authClient(async (_url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return new Response('{}');
+  });
+  await client.registerUser({ phoneString: '(11) 98765-4321' });
+  assert.equal(bodies[0].phoneString, '11987654321');
+  await assert.rejects(client.registerUser({ phoneString: '987654321' }), /DDD/);
+  assert.equal(bodies.length, 1);
 });
 
 test('login rejeita respostas de sucesso sem token ou identificação', async () => {

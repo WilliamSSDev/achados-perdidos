@@ -43,6 +43,8 @@ public class Item {
     @ManyToOne 
     @JoinColumn (name = "local_id", referencedColumnName = "id")
     private LocalEntity localId;
+    @Column(nullable = false)
+    private boolean deleted = false;
     
     public Item(String title, String description, ItemCategory category, ItemStatus status, LocalDateTime registeredAt, String location, String imageUrl, User userId, LocalEntity localId) {
         this.title = title;
@@ -58,5 +60,13 @@ public class Item {
 
     public User getUserID() {
         return userId;
+    }
+
+    public void delete(){
+        if (this.deleted){
+            throw new IllegalStateException("Item já excluido");
+        }
+
+        this.deleted = true;
     }
 }

@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
-const baseUrl = process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080');
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
+const baseUrl = configuredApiUrl === 'same-origin' && Platform.OS === 'web'
+  ? ''
+  : configuredApiUrl || (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080');
 let expired = () => {};
 export function onSessionExpired(callback) { expired = callback; }
 export async function request(path, token, options = {}) {

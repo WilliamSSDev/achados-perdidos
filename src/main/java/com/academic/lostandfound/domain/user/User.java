@@ -8,6 +8,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.academic.lostandfound.domain.model.City;
 import com.academic.lostandfound.domain.model.Item;
 
 import jakarta.persistence.Column;
@@ -53,7 +54,7 @@ public class User implements UserDetails {
     private String phoneString;
 
     @Column(nullable = false)
-    private String city;
+    private City city;
 
     @Column(columnDefinition = "text")
     private String avatarUrl;
@@ -62,7 +63,7 @@ public class User implements UserDetails {
     private List<Item> items = new ArrayList<>();
 
 
-    public User(String username, String password, String email, String phoneString, UserRole role, String city) {
+    public User(String username, String password, String email, String phoneString, UserRole role, City city) {
         this.login = username;
         this.password = password;
         this.email = email;

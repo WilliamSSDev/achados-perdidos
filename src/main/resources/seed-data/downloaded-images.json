@@ -1,0 +1,62 @@
+[
+  {
+    "key": "backpack",
+    "filename": "backpack.png",
+    "url": "https://cdn.shopify.com/s/files/1/0668/7211/5467/files/8_no_bg.png?v=1761114643",
+    "page": "https://www.unfrosen.nl/"
+  },
+  {
+    "key": "headphones",
+    "filename": "headphones.jpg",
+    "url": "https://au.static.webuy.com/product_images/Electronics/Headphones/SHEAANKOABLB_l.jpg",
+    "page": "https://au.webuy.com/product-detail/?id=SHEAANKOABLB"
+  },
+  {
+    "key": "umbrella",
+    "filename": "umbrella.jpg",
+    "url": "https://www.tiendacopec.cl/cdn/shop/files/15511042687049-2.png?v=1776882439&width=600",
+    "page": "https://www.tiendacopec.cl/products/paraguas-clasico-amarillo"
+  },
+  {
+    "key": "bottle",
+    "filename": "bottle.jpg",
+    "url": "https://1.bp.blogspot.com/_SLQk9aAv9-o/S7NNbJPv7NI/AAAAAAAAAN8/V1LcO0ViDc4/s1600/waterbottle.jpg",
+    "page": ""
+  },
+  {
+    "key": "glasses",
+    "filename": "glasses.png",
+    "url": "https://honesteyecare.org/cdn/shop/files/7thirty7_blackcrystal_FRONTclear.png?v=1690831632&width=600",
+    "page": "https://honesteyecare.org/collections/eyeglasses"
+  },
+  {
+    "key": "cap",
+    "filename": "cap.jpg",
+    "url": "https://www.shopper52.in/cdn/shop/products/CAP-BK_420b867d-1329-4978-8b14-cbe26e7a6a13.jpg?v=1649855079&width=600",
+    "page": ""
+  },
+  {
+    "key": "usb-drive",
+    "filename": "usb-drive.jpg",
+    "url": "https://bizweb.dktcdn.net/thumb/grande/100/329/122/products/usb-2-0-transcend-jetflash-590-16gb-ts16gjf590k-04.jpg?v=1728301868070",
+    "page": "https://memoryzone.com.vn/usb-2-0-transcend-jetflash-590-16gb-sdcz600-064g-g35?srsltid=AfmBOorXTwoVNuJdutnXNSEv_QWoTnKXv8tmrHZ0c4hL85qldPJ4BWwU"
+  },
+  {
+    "key": "charger",
+    "filename": "charger.jpg",
+    "url": "https://storage.googleapis.com/pickaboo-prod/media/catalog/product/cache/90e3b9f4120fc209bf60003e3b0e1323/s/c/sc-t22-lightning-22-3-25.jpg",
+    "page": "https://www.pickaboo.com/product-detail/anobik-20w-smartcharge-turbo-fast-charger-with-lightning-cable-sc-t22"
+  },
+  {
+    "key": "wallet",
+    "filename": "wallet.png",
+    "url": "https://www.oxhideleather.sg/cdn/shop/files/3704-brn_3__1.png?width=600",
+    "page": "https://www.oxhideleather.sg/products/wallet-men-brown-bifold-lucky-wallet-full-grain-leather-wallet-with-no-hole-dark-brown-wallet-oxhide-3851"
+  },
+  {
+    "key": "keys",
+    "filename": "keys.jpg",
+    "url": "https://kagilock.jp/wp/wp-content/uploads/2024/07/AdobeStock_490521-1-scaled.jpeg",
+    "page": "https://kagilock.jp/topics/key-safety-mailing-method-important-point/"
+  }
+]

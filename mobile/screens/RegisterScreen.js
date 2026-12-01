@@ -16,6 +16,9 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { registerUser } from '../services/authService';
+import { formatPhone, isValidPhone, PHONE_ERROR, phoneDigits } from '../utils/phoneNumber';
+import CityPicker from '../components/CityPicker';
+import { isValidCity } from '../utils/cities';
 
 const MailIcon = ({ size = 18, color = '#B3B9C3' }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -54,7 +57,7 @@ const CityIcon = ({ size = 18, color = '#B3B9C3' }) => (
 const registrationFields = [
   { field: 'name', label: 'Nome completo', placeholder: 'Maria Silva', Icon: UserIcon, autoCapitalize: 'words' },
   { field: 'email', label: 'E-mail', placeholder: 'maria@email.com', Icon: MailIcon, keyboardType: 'email-address' },
-  { field: 'phoneString', label: 'Telefone', placeholder: '(11) 99999-9999', Icon: PhoneIcon, keyboardType: 'phone-pad' },
+  { field: 'phoneString', label: 'Celular com DDD', placeholder: '(11) 99999-9999', Icon: PhoneIcon, keyboardType: 'phone-pad', maxLength: 16 },
   { field: 'city', label: 'Cidade', placeholder: 'São Paulo, SP', Icon: CityIcon, autoCapitalize: 'words' },
   { field: 'password', label: 'Senha', placeholder: 'Mínimo 8 caracteres', Icon: LockIcon, secureTextEntry: true },
   { field: 'confirmPassword', label: 'Confirmar senha', placeholder: 'Repita a senha', Icon: LockIcon, secureTextEntry: true },
@@ -69,6 +72,14 @@ const RegistrationField = memo(function RegistrationField({ config, value, onCha
   const autofillProps = Platform.OS === 'ios'
     ? { textContentType: 'none' }
     : { autoComplete: 'off', importantForAutofill: 'no' };
+
+  if (field === 'city') return (
+    <View style={styles.inputGroup}>
+      <Text style={styles.label}>{label}</Text>
+      <CityPicker value={value} onChange={(city) => onChange(field, city)} inputRef={inputRef}
+        onSubmitEditing={() => nextInputRef?.current?.focus()} Icon={Icon} />
+    </View>
+  );
 
   return (
     <View style={styles.inputGroup} collapsable={false}>
@@ -110,7 +121,7 @@ export default function RegisterScreen({ onLogin }) {
 
   const inputRefs = useMemo(() => registrationFields.map(() => createRef()), []);
   const updateField = useCallback((field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
+    setForm((current) => ({ ...current, [field]: field === 'phoneString' ? formatPhone(value) : value }));
   }, []);
   const showError = (message) => {
     setStatusType('error');
@@ -120,10 +131,12 @@ export default function RegisterScreen({ onLogin }) {
   const handleRegister = async () => {
     const name = form.name.trim();
     const email = form.email.trim().toLowerCase();
-    const phoneString = form.phoneString.trim();
+    const phoneString = phoneDigits(form.phoneString);
     const city = form.city.trim();
 
     if (!name || !email || !phoneString || !city || !form.password || !form.confirmPassword) return showError('Preencha todos os campos.');
+    if (!isValidPhone(form.phoneString)) return showError(PHONE_ERROR);
+    if (!isValidCity(city)) return showError('Selecione uma cidade da lista.');
     if (!/^\S+@\S+\.\S+$/.test(email)) return showError('Digite um e-mail válido.');
     if (form.password.length < 8) return showError('A senha deve ter pelo menos 8 caracteres.');
     if (form.password !== form.confirmPassword) return showError('As senhas não conferem.');
